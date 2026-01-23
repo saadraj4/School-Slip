@@ -156,7 +156,7 @@ export default function FeeSlipForm() {
 
           <div style={{ marginBottom: "15px" }}>
             <label style={{ display: "block", marginBottom: "5px" }}>
-              Basic:
+              Basic Fee:
             </label>
             <input
               type="number"
