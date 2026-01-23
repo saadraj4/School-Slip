@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fee Voucher</title>
+
+  <style>
+    @page {
+      size: A4;
+      margin: 8mm;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      color: #0a5c2d;
+    }
+
+    .page {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20mm;
+      page-break-after: always;
+      justify-content: flex-start;
+      width: 100%;
+      align-items: stretch;
+    }
+
+    .voucher {
+      border: 2px solid #0a5c2d;
+      padding: 2px;
+      width: calc(50% - 10mm);
+      min-height: 120mm;
+      box-sizing: border-box;
+      break-inside: avoid;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Ensure no empty vouchers are displayed */
+    .voucher:empty {
+      display: none;
+    }
+
+    .voucher-content {
+      flex: 1;
+    }
+
+    .school-name {
+      text-align: center;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .address {
+      text-align: center;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+
+    .logo {
+      width: 100px;
+      height: 100px;
+      border: 2px solid #0a5c2d;
+      border-radius: 50%;
+      margin: 6px auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      overflow: hidden;
+      background: white;
+    }
+
+    .logo img {
+      width: 100%;  
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .voucher-title-container {
+      display: flex;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .voucher-title-line {
+      flex: 1;
+      height: 2px;
+      background: #0a5c2d;
+    }
+
+    .voucher-title {
+      padding: 4px 10px;
+      border: 2px solid #0a5c2d;
+      font-weight: bold;
+      margin: 0 6px;
+      font-size: 13px;
+    }
+
+    .student-row {
+      margin: 12px 0px 10px 20px;
+      font-size: 13px;
+      font-weight: bold;
+      width: 100%;
+      white-space: nowrap;
+      line-height: 1.5;
+      gap: 20px;
+    }
+
+    .student-row span {
+      display: inline;
+      white-space: nowrap;
+    }
+
+    .student-row span:first-child {
+      margin-right: 30px;
+    }
+
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border: 1px solid #0a5c2d;
+      padding: 4px;
+    }
+
+    th {
+      text-align: center;
+      background: #e4f3ea;
+    }
+
+    .total-row td {
+      font-weight: bold;
+    }
+
+    .footer {
+      margin-top: auto;
+      padding-top: 15px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      border-top: 1px dashed #0a5c2d;
+    }
+  </style>
+</head>
+
+<body>
+
+  {{PAGES}}
+
+</body>
+
+</html>

@@ -1,0 +1,153 @@
+import { app, BrowserWindow, ipcMain } from "electron";
+import { chromium } from "playwright";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+
+const img = fs.readFileSync("./electron/assets/logo.png");
+const base64 = img.toString("base64");
+
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const LOGO_BASE64 = `data:image/png;base64,${base64}`
+console.log("🚀 Electron window created");
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
+  });
+
+  win.loadURL("http://localhost:5173");
+}
+
+// Function to build pdf pages
+function buildHTML(students, feeMonth) {
+
+  let pages = "";
+
+  for (let i = 0; i < students.length; i += 4) {
+    const group = students.slice(i, i + 4);
+
+    pages += `<div class="page">`;
+
+    group.forEach(s => {
+      // Calculate total
+      const baseFee = Number(s.baseFee || 0);
+      const chargesTotal = s.charges.reduce(
+        (sum, c) => sum + Number(c.amount || 0),
+        0
+      );
+      const total = baseFee + chargesTotal;
+
+      pages += `
+  <div class="voucher">
+    <div class="voucher-content">
+      <div class="school-name">
+        Pakistan Higher Secondary School
+      </div>
+
+      <div class="address">
+        Rasoolpur • 0333-5861600
+      </div>
+
+      <div class="logo">
+        <img src="${LOGO_BASE64}" alt="LOGO"/>
+      </div>
+
+      <div class="voucher-title-container">
+        <div class="voucher-title-line"></div>
+        <div class="voucher-title">
+          Fee Voucher - ${feeMonth}
+        </div>
+        <div class="voucher-title-line"></div>
+      </div>
+
+      <div class="student-row"><span><strong>Student:</strong> ${s.name}</span> <span><strong>Class:</strong> ${s.className}</span></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Description</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Basic Fee</td>
+            <td>${baseFee}</td>
+          </tr>
+
+          ${s.charges.map(c => `
+            <tr>
+              <td>${c.title}</td>
+              <td>${c.amount}</td>
+            </tr>
+          `).join("")}
+
+          <tr class="total-row">
+            <td>Total</td>
+            <td>${total}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      <div>Signature</div>
+      <div>Stamp</div>
+    </div>
+  </div>
+`;
+
+    });
+
+    // Fill remaining slots if less than 4 vouchers
+    const remaining = 4 - group.length;
+    for (let j = 0; j < remaining; j++) {
+      pages += `<div class="voucher"></div>`;
+    }
+
+    pages += `</div>`;
+  }
+
+  const template = fs.readFileSync(
+    new URL("./templates/voucher.html", import.meta.url),
+    "utf-8"
+  );
+  return template.replace("{{PAGES}}", pages);
+}
+
+
+// Main ipc to generate PDF
+ipcMain.on("generate-pdf", async (event, students, feeMonth) => {
+  console.log("Generating PDF...");
+  console.log("Fee Month:", feeMonth);
+
+  const html = buildHTML(students, feeMonth);
+
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+
+  await page.setContent(html, { waitUntil: "networkidle" });
+
+  await page.pdf({
+    path: "fee-slips.pdf",
+    format: "A4",
+    printBackground: true
+  });
+
+  await browser.close();
+
+  console.log("✅ PDF created: fee-slips.pdf");
+});
+
+
+app.whenReady().then(createWindow);
