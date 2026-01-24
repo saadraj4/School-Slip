@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+import { app, BrowserWindow, ipcMain, dialog,shell } from "electron";
 // import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
@@ -18,7 +18,6 @@ const logoPath = path.join(
 const img = fs.readFileSync(logoPath);
 const base64 = img.toString("base64");
 const LOGO_BASE64 = `data:image/png;base64,${base64}`
-console.log("🚀 Electron window created");
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -30,9 +29,8 @@ function createWindow() {
       nodeIntegration: false
     }
   });
-  win.webContents.openDevTools();
-  
-   if (app.isPackaged) {
+
+  if (app.isPackaged) {
     win.loadFile(path.join(app.getAppPath(), "dist", "index.html"));
   } else {
     win.loadURL("http://localhost:5173");
@@ -139,23 +137,41 @@ function buildHTML(students, feeMonth) {
 
 // Main ipc to generate PDF
 ipcMain.on("generate-pdf", async (event, students, feeMonth) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
 
-  const { chromium } = await import("playwright")
-  const html = buildHTML(students, feeMonth);
-
-  const browser = await chromium.launch();
-  const page = await browser.newPage();
-
-  await page.setContent(html, { waitUntil: "networkidle" });
-
-  await page.pdf({
-    path: `Fee Slips ${feeMonth}.pdf`,
-    format: "A4",
-    printBackground: true
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: "Save Fee Slips PDF",
+    defaultPath: `Fee Slips ${feeMonth}.pdf`,
+    filters: [{ name: "PDF Files", extensions: ["pdf"] }]
   });
+  if (canceled || !filePath) {
+    console.log("❌ User cancelled save dialog");
+    return;
+  }
 
-  await browser.close();
 
+  const html = buildHTML(students, feeMonth);
+  const { chromium } = await import("playwright")
+  const browser = await chromium.launch({ headless: true });
+
+  try {
+    const page = await browser.newPage();
+
+    await page.setContent(html, { waitUntil: "networkidle" });
+
+    await page.pdf({
+      path: filePath,
+      format: "A4",
+      printBackground: true
+    });
+  }
+  catch (err) {
+    console.error("Failed to save PDF")
+  }
+  finally {
+    await browser.close();
+    shell.openPath(filePath)
+  }
 });
 
 

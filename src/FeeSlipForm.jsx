@@ -63,7 +63,6 @@ export default function FeeSlipForm() {
   const generatePDF = () => {
     if (students.length > 0 && feeMonth) {
       window.electron.generatePDF(students, feeMonth);
-      alert("PDF generated successfully");
     } else if (!feeMonth) {
       alert("Please enter the fee month");
     } else {
