@@ -40,6 +40,7 @@
       "output": "dist"
     },
     "files": [
+      "dist/**/*",
       "build/**/*",
       "electron/**/*"
     ],

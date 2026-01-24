@@ -1,16 +1,22 @@
 import { app, BrowserWindow, ipcMain } from "electron";
-import { chromium } from "playwright";
+// import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { dirname } from "path";
 
-const img = fs.readFileSync("./electron/assets/logo.png");
-const base64 = img.toString("base64");
 
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+const logoPath = path.join(
+  __dirname,
+  "assets",
+  "logo.png"
+);
+const img = fs.readFileSync(logoPath);
+const base64 = img.toString("base64");
 const LOGO_BASE64 = `data:image/png;base64,${base64}`
 console.log("🚀 Electron window created");
 
@@ -24,8 +30,13 @@ function createWindow() {
       nodeIntegration: false
     }
   });
-
-  win.loadURL("http://localhost:5173");
+  win.webContents.openDevTools();
+  
+   if (app.isPackaged) {
+    win.loadFile(path.join(app.getAppPath(), "dist", "index.html"));
+  } else {
+    win.loadURL("http://localhost:5173");
+  }
 }
 
 // Function to build pdf pages
@@ -128,9 +139,8 @@ function buildHTML(students, feeMonth) {
 
 // Main ipc to generate PDF
 ipcMain.on("generate-pdf", async (event, students, feeMonth) => {
-  console.log("Generating PDF...");
-  console.log("Fee Month:", feeMonth);
 
+  const { chromium } = await import("playwright")
   const html = buildHTML(students, feeMonth);
 
   const browser = await chromium.launch();
@@ -139,14 +149,13 @@ ipcMain.on("generate-pdf", async (event, students, feeMonth) => {
   await page.setContent(html, { waitUntil: "networkidle" });
 
   await page.pdf({
-    path: "fee-slips.pdf",
+    path: `Fee Slips ${feeMonth}.pdf`,
     format: "A4",
     printBackground: true
   });
 
   await browser.close();
 
-  console.log("✅ PDF created: fee-slips.pdf");
 });
 
 
