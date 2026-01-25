@@ -1,22 +1,21 @@
 {
   "name": "school-slip",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "main": "electron/main.js",
   "description": "School Fee Generator desktop application",
   "author": "Saad Ahmed Raja",
   "scripts": {
     "electron": "electron .",
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "node init && vite",
+    "build": "node init && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "start": "electron .",
+    "start": "node init && electron .",
     "dist": "electron-builder"
   },
   "dependencies": {
-    "playwright": "^1.57.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
@@ -46,6 +45,12 @@
     ],
     "win": {
       "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
     },
     "mac": {
       "target": "dmg"

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog,shell } from "electron";
+import { app, BrowserWindow, ipcMain, dialog, shell } from "electron";
 // import { chromium } from "playwright";
 import fs from "fs";
 import path from "path";
@@ -137,40 +137,49 @@ function buildHTML(students, feeMonth) {
 
 // Main ipc to generate PDF
 ipcMain.on("generate-pdf", async (event, students, feeMonth) => {
-  const win = BrowserWindow.fromWebContents(event.sender);
-
-  const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: "Save Fee Slips PDF",
-    defaultPath: `Fee Slips ${feeMonth}.pdf`,
-    filters: [{ name: "PDF Files", extensions: ["pdf"] }]
-  });
-  if (canceled || !filePath) {
-    console.log("❌ User cancelled save dialog");
-    return;
-  }
-
-
-  const html = buildHTML(students, feeMonth);
-  const { chromium } = await import("playwright")
-  const browser = await chromium.launch({ headless: true });
-
   try {
-    const page = await browser.newPage();
+    const win = BrowserWindow.fromWebContents(event.sender);
 
-    await page.setContent(html, { waitUntil: "networkidle" });
+    const { canceled, filePath } = await dialog.showSaveDialog(win, {
+      title: "Save Fee Slips PDF",
+      defaultPath: `Fee Slips ${feeMonth}.pdf`,
+      filters: [{ name: "PDF Files", extensions: ["pdf"] }]
+    });
+    if (canceled || !filePath) {
+      console.log("❌ User cancelled save dialog");
+      return;
+    }
 
-    await page.pdf({
-      path: filePath,
-      format: "A4",
+
+    const html = buildHTML(students, feeMonth);
+    const tempDir = app.getPath("temp");
+    const tempHtmlPath = path.join(
+      tempDir,
+      `fee-slip-${Date.now()}.html`
+    );
+    fs.writeFileSync(tempHtmlPath, html, "utf-8");
+
+    // Hidden window for PDF generation
+    const pdfWindow = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        sandbox: false
+      }
+    });
+    await pdfWindow.loadFile(tempHtmlPath);
+
+    const pdfBuffer = await pdfWindow.webContents.printToPDF({
+      pageSize: "A4",
       printBackground: true
     });
+
+    fs.writeFileSync(filePath, pdfBuffer);
+    pdfWindow.close();
+    fs.unlinkSync(tempHtmlPath);
+    shell.openPath(filePath);
   }
   catch (err) {
-    console.error("Failed to save PDF")
-  }
-  finally {
-    await browser.close();
-    shell.openPath(filePath)
+    console.error("Failed to generate pdf", err)
   }
 });
 
